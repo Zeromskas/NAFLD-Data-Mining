@@ -154,7 +154,7 @@ patients$sex_group <- factor(patients$male,
 patients$bmi_group <- cut(
   patients$bmi, c(-Inf, 25, 30, 35, Inf),
   right = FALSE,
-  labels = c("<25", "25-29.9", "30-34.9", "35+")
+  labels = c("<25", "25-30", "30-35", "35+")
 )
 patients$metabolic_group <- factor(patients$metabolic_count, levels = 0:3)
 
@@ -175,24 +175,34 @@ show_mortality <- function(group, title, x_label) {
 
   x <- seq_len(nrow(results))
   plot(x, results$Mortality_percent,
-    ylim = c(0, max(results$Upper_95_CI) * 1.25),
+    ylim = c(0, max(results$Upper_95_CI) * 1.05),
     xlim = c(0.6, nrow(results) + 0.4), xaxt = "n",
-    main = title, xlab = x_label, ylab = "Five-year mortality (%)",
-    pch = 19, cex = 1.3, col = "#236A91"
+    main = title, xlab = "", ylab = "",
+    pch = 19, cex = 1.2, col = "#236A91", cex.main = 1
   )
-  axis(1, at = x, labels = results$Group)
+  # group names, with the number of patients on a second line
+  axis(1, at = x, labels = results$Group, gap.axis = 0)
+  mtext(paste0("n=", results$Patients), side = 1, line = 1.7, at = x, cex = 0.8, col = "grey30")
+  mtext(x_label, side = 1, line = 3)
   arrows(x, results$Lower_95_CI, x, results$Upper_95_CI,
-    angle = 90, code = 3, length = 0.06
+    angle = 90, code = 3, length = 0.04
   )
-  text(x, results$Upper_95_CI, labels = paste0("n = ", results$Patients), pos = 3)
   invisible(results)
 }
 
+# figure for the paper
+
+dir.create("figures", showWarnings = FALSE)
+pdf("figures/mortality.pdf", width = 6, height = 3.4, pointsize = 9)
+par(mfrow = c(2, 2), mar = c(4.2, 2.8, 1.6, 0.8), oma = c(0, 1.4, 0, 0),
+    mgp = c(2.3, 0.6, 0), cex = 1)
 age_mortality <- show_mortality(patients$age_group, "Age", "Age group (years)")
 sex_mortality <- show_mortality(patients$sex_group, "Sex", "Sex")
 bmi_mortality <- show_mortality(patients$bmi_group, "BMI", "BMI (kg/m2)")
 history_mortality <- show_mortality(
-  patients$metabolic_group, "Recorded metabolic conditions", "Number of conditions"
+  patients$metabolic_group, "Metabolic conditions", "Number of conditions"
 )
+mtext("Five-year mortality (%)", side = 2, outer = TRUE, line = 0.2)
+dev.off()
 
 print(tapply(patients$age, patients$metabolic_group, median))
